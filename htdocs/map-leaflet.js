@@ -126,14 +126,19 @@ var updateQueue = [];
 // Web socket connection management, message processing
 var mapManager = new MapManager();
 
-var query = window.location.search.replace(/^\?/, '').split('&').map(function(v){
-    var s = v.split('=');
-    var r = {};
-    r[s[0]] = s.slice(1).join('=');
-    return r;
-}).reduce(function(a, b){
-    return a.assign(b);
-});
+var query = (function () {
+    var q = {};
+    var search = window.location.search.replace(/^\?/, '');
+    if (!search) return q;
+    search.split('&').forEach(function (v) {
+        if (!v) return;
+        var s = v.split('=');
+        var key = decodeURIComponent(s[0] || '');
+        if (!key) return;
+        q[key] = decodeURIComponent(s.slice(1).join('=') || '');
+    });
+    return q;
+})();
 
 var expectedCallsign = query.callsign? decodeURIComponent(query.callsign) : null;
 var expectedLocator  = query.locator? query.locator : null;
@@ -201,14 +206,26 @@ MapManager.prototype.removeReceiver = function() {
 }
 
 MapManager.prototype.initializeMap = function(receiver_gps, api_key, weather_key) {
+    // Guard against missing/invalid GPS (Leaflet throws on NaN / out-of-range)
+    var lat = receiver_gps && parseFloat(receiver_gps.lat);
+    var lon = receiver_gps && parseFloat(receiver_gps.lon);
+    if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+        console.warn('Invalid receiver_gps; using 0,0', receiver_gps);
+        lat = 0;
+        lon = 0;
+    }
+    receiver_gps = { lat: lat, lon: lon };
+
     if (map) {
-        receiverMarker.setLatLng(receiver_gps.lat, receiver_gps.lon);
-        receiverMarker.setMarkerOptions(this.config);
-        receiverMarker.setMap(map);
+        if (receiverMarker) {
+            receiverMarker.setLatLng(receiver_gps.lat, receiver_gps.lon);
+            receiverMarker.setMarkerOptions(this.config);
+            receiverMarker.setMap(map);
+        }
     } else {
         var self = this;
 
-        // Prefer vendored Leaflet (no CDN). Fall back to unpkg if assets missing.
+        // Prefer vendored Leaflet (no CDN dependency for the map library).
         var leafletBase = 'static/lib/leaflet/';
         var leafletCss = leafletBase + 'leaflet.css';
         var leafletJs = leafletBase + 'leaflet.js';
@@ -219,7 +236,7 @@ MapManager.prototype.initializeMap = function(receiver_gps, api_key, weather_key
         var customTileAttr = (self.config && self.config.map_tile_attribution)
             ? self.config.map_tile_attribution
             : '© OpenStreetMap contributors';
-        if (customTileUrl) {
+        if (customTileUrl && !mapSources._customApplied) {
             mapSources = [{
                 name: 'Custom / local tiles',
                 url: customTileUrl,
@@ -230,6 +247,7 @@ MapManager.prototype.initializeMap = function(receiver_gps, api_key, weather_key
                 },
                 info: 'Configured via map_tile_url'
             }].concat(mapSources);
+            mapSources._customApplied = true;
         }
 
         // load Leaflet CSS first
@@ -269,9 +287,13 @@ MapManager.prototype.initializeMap = function(receiver_gps, api_key, weather_key
                     ).addTo(map);
 
                     // move legend div to our layerControl
-                    layerControl.legend = $('.openwebrx-map-legend')
-                        .css({'padding': '0', 'margin': '0'})
-                        .insertAfter(layerControl._overlaysList);
+                    var $legend = $('.openwebrx-map-legend').css({'padding': '0', 'margin': '0'});
+                    if (layerControl._overlaysList) {
+                        $legend.insertAfter(layerControl._overlaysList);
+                    } else if (layerControl.getContainer) {
+                        $legend.appendTo(layerControl.getContainer());
+                    }
+                    layerControl.legend = $legend;
                 } // layerControl
 
                 // Load and initialize OWRX-specific map item managers
