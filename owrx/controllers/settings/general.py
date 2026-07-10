@@ -158,12 +158,35 @@ class GeneralSettingsController(SettingsFormController):
             ),
             Section(
                 "Map settings",
+                DropdownInput(
+                    "map_type",
+                    "Map type",
+                    options=[
+                        Option("leaflet", "Leaflet / OpenStreetMap (free, no API key)"),
+                        Option("google", "Google Maps"),
+                    ],
+                    infotext="Leaflet is the default and works without an API key. Google Maps remains available when "
+                    + "you set an API key below.",
+                ),
                 TextInput(
                     "google_maps_api_key",
                     "Google Maps API key",
-                    infotext="Google Maps requires an API key, check out "
+                    infotext="Required only when Map type is Google Maps. See "
                     + '<a href="https://developers.google.com/maps/documentation/embed/get-api-key" target="_blank">'
-                    + "their documentation</a> on how to obtain one.",
+                    + "Google's documentation</a> on how to obtain a key.",
+                ),
+                TextInput(
+                    "map_tile_url",
+                    "Custom tile URL (Leaflet)",
+                    infotext="Optional. Point Leaflet at a local or private tile server, e.g. "
+                    + "<code>http://127.0.0.1:8080/tiles/{z}/{x}/{y}.png</code> or "
+                    + "<code>/static/tiles/{z}/{x}/{y}.png</code>. Leave empty to use the built-in free basemap list "
+                    + "(OpenStreetMap, OpenTopoMap, Esri, CartoDB, ...).",
+                ),
+                TextInput(
+                    "map_tile_attribution",
+                    "Custom tile attribution (Leaflet)",
+                    infotext="Attribution shown when a custom tile URL is set.",
                 ),
                 NumberInput(
                     "map_position_retention_time",

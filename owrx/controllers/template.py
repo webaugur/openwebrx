@@ -1,5 +1,6 @@
 from owrx.controllers import Controller
 from owrx.details import ReceiverDetails
+from owrx.config import Config
 from string import Template
 from importlib.resources import files as package_files
 
@@ -25,7 +26,8 @@ class WebpageController(TemplateController):
         return "../" * levels
 
     def header_variables(self):
-        variables = {"document_root": self.get_document_root()}
+        # map_type query suffix for the toolbar Map link (empty on non-map pages)
+        variables = {"document_root": self.get_document_root(), "map_type": ""}
         variables.update(ReceiverDetails().__dict__())
         return variables
 
@@ -41,5 +43,27 @@ class IndexController(WebpageController):
 
 class MapController(WebpageController):
     def indexAction(self):
-        # TODO check if we have a google maps api key first?
-        self.serve_template("map.html", **self.template_variables())
+        self.serve_template("map-{}.html".format(self.map_type()), **self.template_variables())
+
+    def header_variables(self):
+        # Invert map type for the "map" toolbar icon so users can switch engines
+        variables = super().header_variables()
+        map_type = self.map_type()
+        if map_type == "google":
+            variables.update({"map_type": "?type=leaflet"})
+        elif map_type == "leaflet":
+            variables.update({"map_type": "?type=google"})
+        return variables
+
+    def map_type(self):
+        pm = Config.get()
+        if "type" not in self.request.query:
+            map_type = pm["map_type"]
+        else:
+            map_type = self.request.query["type"][0]
+            if map_type not in ["google", "leaflet"]:
+                map_type = pm["map_type"]
+        # Google Maps needs an API key; fall back to free Leaflet if missing
+        if map_type == "google" and not pm["google_maps_api_key"]:
+            map_type = "leaflet"
+        return map_type

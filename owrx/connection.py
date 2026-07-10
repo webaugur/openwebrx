@@ -459,6 +459,10 @@ class MapConnection(OpenWebRxClient):
         pm = Config.get()
         filtered_config = pm.filter(
             "google_maps_api_key",
+            "map_type",
+            "map_tile_url",
+            "map_tile_attribution",
+            "map_position_retention_time",
             "receiver_gps",
             "callsign_service",
             "aircraft_tracking_service",

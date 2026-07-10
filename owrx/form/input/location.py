@@ -24,20 +24,26 @@ class LocationInput(Input):
         super().__init__(id, label, validator=validator)
 
     def render_input_group(self, value, errors):
+        cfg = Config.get()
         return """
             <div class="row {rowclass}">
                 {inputs}
             </div>
             {errors}
             <div class="row">
-                <div class="col map-input" data-key="{key}" for="{id}"></div>
+                <div class="col map-input" data-key="{key}" data-map-type="{map_type}"
+                     data-tile-url="{tile_url}" data-tile-attribution="{tile_attr}"
+                     data-static-root="/static/" for="{id}"></div>
             </div>
         """.format(
             id=self.id,
             rowclass="is-invalid" if errors else "",
             inputs=self.render_input(value, errors),
             errors=self.render_errors(errors),
-            key=Config.get()["google_maps_api_key"],
+            key=cfg["google_maps_api_key"],
+            map_type=cfg["map_type"] if "map_type" in cfg else "leaflet",
+            tile_url=cfg["map_tile_url"] if "map_tile_url" in cfg else "",
+            tile_attr=cfg["map_tile_attribution"] if "map_tile_attribution" in cfg else "© OpenStreetMap contributors",
         )
 
     def render_input(self, value, errors):

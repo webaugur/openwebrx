@@ -148,6 +148,13 @@ defaultConfig = PropertyLayer(
     tuning_precision=2,
     squelch_auto_margin=10,
     google_maps_api_key="",
+    # Default to free OpenStreetMap/Leaflet; set to "google" + API key for Google Maps
+    map_type="leaflet",
+    # Optional custom tile URL for local/offline tile servers (Leaflet only).
+    # Use standard Leaflet placeholders: {z} {x} {y} (and optional {s} for subdomains).
+    # Empty string uses the built-in free basemap list (OSM, OpenTopoMap, Esri, Carto, ...).
+    map_tile_url="",
+    map_tile_attribution="© OpenStreetMap contributors",
     map_position_retention_time=2 * 60 * 60,
     decoding_queue_workers=2,
     decoding_queue_length=10,
